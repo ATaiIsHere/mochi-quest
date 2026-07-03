@@ -278,6 +278,8 @@ app.get('/api/goals/:id/progress', (c) => {
 // to index.html so the React router works in production and Docker.
 app.get('/assets/*', (c) => serveWebFile(c.req.path.slice(1)));
 app.get('/favicon.ico', () => serveWebFile('favicon.ico'));
+app.get('/favicon.svg', () => serveWebFile('favicon.svg'));
+app.get('/og-image.png', () => serveWebFile('og-image.png'));
 app.get('*', (c) => {
   if (c.req.path.startsWith('/api/')) return c.json({ error: 'Not found' }, 404);
   return serveWebFile('index.html');
