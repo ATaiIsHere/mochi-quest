@@ -91,6 +91,8 @@ export function createPlan(input: CreatePlanInput): Plan {
   // Get next version number
   const lastVersion = (db.prepare('SELECT MAX(version) as v FROM plans WHERE goal_id = ?').get(input.goal_id) as { v: number | null }).v ?? 0;
 
+  const optionalTemplates = input.optional_template_pool ?? [];
+
   db.transaction(() => {
     // Deactivate existing plan
     db.prepare('UPDATE plans SET is_active = 0 WHERE goal_id = ? AND is_active = 1').run(input.goal_id);
@@ -109,9 +111,35 @@ export function createPlan(input: CreatePlanInput): Plan {
       input.cycle_days ?? 7,
       today,
       JSON.stringify(input.daily_schedule ?? []),
-      JSON.stringify(input.optional_template_pool ?? []),
+      JSON.stringify(optionalTemplates),
       input.created_reason ?? 'initial',
     );
+
+    // Optional tasks are available for the whole active cycle, so materialize
+    // them as pending task rows immediately when the plan is created. Do not
+    // depend on getTodayTasks()/daily allocation as a side effect; a replan can
+    // happen after today's daily tasks already exist, which would otherwise
+    // leave optional_template_pool invisible in the active optional task list.
+    for (const template of optionalTemplates) {
+      db.prepare(`
+        INSERT INTO tasks (id, plan_id, goal_id, title, description, instructions, task_type, difficulty,
+          estimated_duration, due_date, coin_reward, completion_criteria, completion_method, tags)
+        VALUES (?, ?, ?, ?, ?, ?, 'optional', ?, ?, NULL, ?, ?, ?, ?)
+      `).run(
+        randomUUID(),
+        id,
+        input.goal_id,
+        template.title,
+        template.description ?? '',
+        template.instructions ?? '',
+        template.difficulty ?? 5,
+        template.estimated_duration ?? '30 minutes',
+        template.coin_reward ?? 10,
+        template.completion_criteria ?? '',
+        template.completion_method ?? 'manual',
+        JSON.stringify(template.tags ?? []),
+      );
+    }
   })();
 
   const plan = getActivePlan(input.goal_id)!;
