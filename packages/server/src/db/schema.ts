@@ -36,6 +36,7 @@ function runMigrations(db: Database.Database): void {
     { version: 2, sql: MIGRATION_2 },
     { version: 3, sql: MIGRATION_3 },
     { version: 4, sql: MIGRATION_4 },
+    { version: 5, sql: MIGRATION_5 },
   ];
 
   for (const m of migrations) {
@@ -215,4 +216,8 @@ const MIGRATION_3 = `
 const MIGRATION_4 = `
   ALTER TABLE user_settings ADD COLUMN agent_webhook_url TEXT NOT NULL DEFAULT '';
   ALTER TABLE user_settings ADD COLUMN agent_webhook_events TEXT NOT NULL DEFAULT 'task_completed,cycle_ended,daily_check_ran,assessment_recorded';
+`;
+
+const MIGRATION_5 = `
+  UPDATE rewards SET status = 'active' WHERE status = 'redeemed';
 `;

@@ -94,7 +94,7 @@ The AI should:
   },
   {
     name: 'mq_redeem_reward',
-    description: 'Redeem a reward by spending coins.',
+    description: 'Redeem a repeatable reward by spending coins. Rewards remain active after redemption.',
     inputSchema: z.object({ id: z.string() }),
     handler: async ({ id }) => {
       return redeemReward(id);

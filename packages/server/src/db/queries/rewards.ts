@@ -74,13 +74,12 @@ export function createReward(input: CreateRewardInput): Reward {
 export function redeemReward(id: string): { success: boolean; message: string } {
   const reward = getReward(id);
   if (!reward) return { success: false, message: 'Reward not found' };
-  if (reward.status !== 'active') return { success: false, message: 'Reward already redeemed or archived' };
+  if (reward.status === 'archived') return { success: false, message: 'Reward is archived' };
+  if (reward.status !== 'active') return { success: false, message: 'Reward is not available for redemption' };
 
   const success = spendCoins(reward.coin_cost, `Redeemed: ${reward.title}`, id);
   if (!success) return { success: false, message: 'Insufficient coins' };
 
-  const db = getDb();
-  db.prepare("UPDATE rewards SET status = 'redeemed' WHERE id = ?").run(id);
   return { success: true, message: `Redeemed "${reward.title}" for ${reward.coin_cost} coins!` };
 }
 

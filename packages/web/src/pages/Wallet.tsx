@@ -27,7 +27,6 @@ export function WalletPage() {
   };
 
   const activeRewards = rewards.filter(r => r.status === 'active');
-  const redeemedRewards = rewards.filter(r => r.status === 'redeemed');
 
   return (
     <div className="p-6 max-w-2xl mx-auto pb-24 md:pb-6">
@@ -54,10 +53,9 @@ export function WalletPage() {
           <Tabs defaultValue="rewards">
             <TabsList>
               <TabsTrigger value="rewards">
-                可兌換獎勵 {activeRewards.length > 0 && `(${activeRewards.length})`}
+                可重複兌換獎勵 {activeRewards.length > 0 && `(${activeRewards.length})`}
               </TabsTrigger>
               <TabsTrigger value="transactions">交易記錄</TabsTrigger>
-              <TabsTrigger value="redeemed">已兌換</TabsTrigger>
             </TabsList>
 
             <TabsContent value="rewards" className="mt-4 space-y-3">
@@ -95,16 +93,6 @@ export function WalletPage() {
                     </div>
                   ))}
                 </div>
-              )}
-            </TabsContent>
-
-            <TabsContent value="redeemed" className="mt-4 space-y-2">
-              {redeemedRewards.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-8">尚未兌換任何獎勵</p>
-              ) : (
-                redeemedRewards.map(reward => (
-                  <RewardCard key={reward.id} reward={reward} availableCoins={wallet.available_coins} onRedeem={redeem} disabled />
-                ))
               )}
             </TabsContent>
           </Tabs>
@@ -147,6 +135,9 @@ function RewardCard({
           <Badge variant="secondary" className="mt-1 text-xs gap-1">
             🪙 {reward.coin_cost} coins
           </Badge>
+          <Badge variant="outline" className="mt-1 ml-1 text-xs">
+            可重複
+          </Badge>
         </div>
         {!disabled && reward.status === 'active' && (
           <Button
@@ -155,7 +146,7 @@ function RewardCard({
             onClick={() => onRedeem(reward.id)}
             title={!canAfford ? `還差 ${reward.coin_cost - availableCoins} coins` : ''}
           >
-            兌換
+            兌換一次
           </Button>
         )}
         {disabled && (
