@@ -132,6 +132,41 @@ Bad `instructions` example:
 
 ---
 
+## Deadline Assurance / Guardrail Reviews
+
+When a goal has a deadline, plans must include a lightweight mechanism to check whether the current task design is still on pace. Do not assume that a good daily task list automatically guarantees deadline success.
+
+### For every deadline-based goal
+
+1. Define a **target curve** or milestone line that translates the deadline into interim checkpoints.
+   - Weight loss: 7-day average weight vs target line.
+   - Coding interview: completed problems and pattern coverage vs monthly target.
+   - English: listening/speaking ability checkpoints, not just minutes practiced.
+   - Resume/career: number of usable stories, bullets, mock interviews, or job-market actions.
+2. Add a recurring **review task** to the plan.
+   - Short, aggressive, or health/weight goals: weekly review.
+   - Long career or skill-building goals: monthly review, plus cycle-end review if progress is unclear.
+3. Use traffic-light status.
+   - Green: on track or slightly behind; keep plan stable.
+   - Yellow: meaningfully behind; adjust the main leverage point in the next plan.
+   - Red: clearly off pace; call `mq_adjust_plan(..., reason: 'low_completion' | 'assessment_change' | 'user_request')` as appropriate and regenerate the plan.
+4. Replan by adjusting the **main leverage**, not by blindly adding more tasks.
+   - Weight loss: prioritize food structure, safe meals, evening starch, sugary drinks, and late-night eating before adding hard exercise.
+   - English: increase scaffolding, shorter chunks, transcript-first practice, or simpler outputs before using harder material.
+   - Coding: reduce problem difficulty or require pattern review before increasing volume.
+   - Career evidence: narrow to one concrete story or artifact instead of creating broad research tasks.
+
+### Suggested threshold pattern
+
+- For quantitative goals, compare the current metric to the target curve using a rolling average when available.
+- For weight loss: use S400/scale 7-day average; single-day weight should not trigger panic.
+  - Green: behind target by less than ~0.5 kg.
+  - Yellow: behind by ~0.5–1.2 kg; tighten food-related tasks next cycle.
+  - Red: behind by more than ~1.2 kg, or no reliable measurements; regenerate the plan.
+- For qualitative goals, compare against explicit milestone evidence: completed tasks, usable artifacts, mock results, or assessments.
+
+---
+
 ## Daily Check-in Flow
 
 When the user opens a conversation and hasn't explicitly asked about something else:
