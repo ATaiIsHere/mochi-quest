@@ -7,6 +7,7 @@ import { getSettings } from './db/queries/settings.js';
 import { checkAndTriggerReplan, triggerReplan } from './db/queries/replan.js';
 import { emitEvent } from './events.js';
 import { getDb } from './db/schema.js';
+import { addDaysToDateString, diffCalendarDays, formatDateInTimeZone } from './db/date-utils.js';
 
 let scheduledTask: cron.ScheduledTask | null = null;
 
@@ -30,7 +31,9 @@ export function startScheduler(): void {
 
 export async function runSystemCheck(): Promise<void> {
   const db = getDb();
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const settings = getSettings();
+  const today = formatDateInTimeZone(new Date(), settings.timezone);
+  const yesterday = addDaysToDateString(today, -1);
   const activeGoals = listGoals('active');
   const goalsChecked: string[] = [];
 
@@ -70,11 +73,7 @@ export async function runSystemCheck(): Promise<void> {
     let cycle_day = 0;
     let cycle_days = 0;
     if (plan?.cycle_start_date) {
-      const cycleStart = new Date(plan.cycle_start_date);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      cycleStart.setHours(0, 0, 0, 0);
-      cycle_day = Math.floor((today.getTime() - cycleStart.getTime()) / 86400000) + 1;
+      cycle_day = diffCalendarDays(plan.cycle_start_date, today) + 1;
       cycle_days = plan.cycle_days;
     }
     return { goal_id: goalId, skip_rate_3d, cycle_day, cycle_days };

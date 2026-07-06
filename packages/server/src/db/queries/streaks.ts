@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from '../schema.js';
 import { addMilestoneBonus } from './wallet.js';
+import { getSettings } from './settings.js';
+import { addDaysToDateString, formatDateInTimeZone } from '../date-utils.js';
 
 const STREAK_MILESTONES = [
   { days: 7, bonus_coins: 50 },
@@ -41,12 +43,12 @@ export function ensureStreak(goalId: string): void {
 
 export function updateStreakOnComplete(goalId: string): void {
   ensureStreak(goalId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
   const streak = getStreak(goalId);
   if (!streak) return;
 
   const lastDate = streak.last_completed_date;
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const yesterday = addDaysToDateString(today, -1);
 
   let newStreak: number;
   if (lastDate === today) {
@@ -71,7 +73,7 @@ export function updateStreakOnComplete(goalId: string): void {
 
 export function updateStreakOnSkip(goalId: string): void {
   ensureStreak(goalId);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
   const streak = getStreak(goalId);
   if (!streak) return;
 
@@ -87,7 +89,7 @@ export function updateStreakOnSkip(goalId: string): void {
 
 function updateGlobalStreak(): void {
   const db = getDb();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
 
   // Check if all active goals have completed their daily tasks today
   const activeGoals = db.prepare("SELECT id FROM goals WHERE status = 'active'").all() as { id: string }[];
@@ -102,7 +104,7 @@ function updateGlobalStreak(): void {
   if (!globalStreak) return;
 
   if (allCompletedToday) {
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const yesterday = addDaysToDateString(today, -1);
     const lastDate = globalStreak.last_completed_date;
     let newStreak: number;
 

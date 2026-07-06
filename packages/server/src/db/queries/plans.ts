@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { getDb } from '../schema.js';
 import { emitEvent } from '../../events.js';
+import { getSettings } from './settings.js';
+import { diffCalendarDays, formatDateInTimeZone } from '../date-utils.js';
 
 export interface Milestone {
   title: string;
@@ -86,7 +88,7 @@ export interface CreatePlanInput {
 export function createPlan(input: CreatePlanInput): Plan {
   const db = getDb();
   const id = randomUUID();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
 
   // Get next version number
   const lastVersion = (db.prepare('SELECT MAX(version) as v FROM plans WHERE goal_id = ?').get(input.goal_id) as { v: number | null }).v ?? 0;
@@ -149,11 +151,8 @@ export function createPlan(input: CreatePlanInput): Plan {
 
 export function isCycleComplete(plan: Plan): boolean {
   if (!plan.cycle_start_date || plan.daily_schedule.length === 0) return false;
-  const cycleStart = new Date(plan.cycle_start_date);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  cycleStart.setHours(0, 0, 0, 0);
-  const dayInCycle = Math.floor((today.getTime() - cycleStart.getTime()) / 86400000) + 1;
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
+  const dayInCycle = diffCalendarDays(plan.cycle_start_date, today) + 1;
   return dayInCycle > plan.cycle_days;
 }
 

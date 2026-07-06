@@ -7,6 +7,8 @@ import { updateStreakOnComplete, updateStreakOnSkip } from './streaks.js';
 import { checkAndTriggerReplan, triggerReplan } from '../queries/replan.js';
 import { writeLog } from './logs.js';
 import { emitEvent } from '../../events.js';
+import { getSettings } from './settings.js';
+import { addDaysToDateString, diffCalendarDays, formatDateInTimeZone } from '../date-utils.js';
 
 export interface Task {
   id: string;
@@ -38,26 +40,34 @@ function parseTask(row: Record<string, unknown>): Task {
 
 export function getTodayTasks(): Task[] {
   const db = getDb();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
 
   // Get all of today's daily tasks. Completed/skipped tasks still prove that
-  // today's allocation already happened; otherwise completing the last pending
-  // task would make this query look empty and allocate duplicate tasks.
+  // a goal's allocation already happened; otherwise completing the last pending
+  // task would make that goal look empty and allocate duplicate tasks.
   const existing = db.prepare(`
     SELECT * FROM tasks
     WHERE task_type = 'daily' AND due_date = ?
     ORDER BY goal_id, created_at
   `).all(today);
 
-  if ((existing as unknown[]).length > 0) {
-    return (existing as Record<string, unknown>[]).map(parseTask);
-  }
+  const allocatedGoals = new Set(
+    (existing as Record<string, unknown>[]).map(row => row.goal_id as string),
+  );
 
-  // Allocate today's tasks from template pools only when the day has no tasks yet.
-  return allocateDailyTasks(today);
+  // Allocate missing goals only. A daily task for one goal must not prevent
+  // another active goal's task from being materialized for the same date.
+  allocateDailyTasks(today, allocatedGoals);
+
+  const rows = db.prepare(`
+    SELECT * FROM tasks
+    WHERE task_type = 'daily' AND due_date = ?
+    ORDER BY goal_id, created_at
+  `).all(today);
+  return (rows as Record<string, unknown>[]).map(parseTask);
 }
 
-function allocateDailyTasks(date: string): Task[] {
+function allocateDailyTasks(date: string, allocatedGoals = new Set<string>()): Task[] {
   const db = getDb();
   const activeGoals = listGoals('active');
   if (activeGoals.length === 0) return [];
@@ -65,16 +75,20 @@ function allocateDailyTasks(date: string): Task[] {
   const allocated: Task[] = [];
 
   for (const goal of activeGoals) {
+    if (allocatedGoals.has(goal.id)) continue;
+
+    const existingForGoal = (db.prepare(`
+      SELECT COUNT(*) as count FROM tasks
+      WHERE goal_id = ? AND task_type = 'daily' AND due_date = ?
+    `).get(goal.id, date) as { count: number }).count;
+    if (existingForGoal > 0) continue;
+
     const plan = getActivePlan(goal.id);
     if (!plan) continue;
 
     if (plan.daily_schedule.length > 0 && plan.cycle_start_date) {
       // Cycle-based scheduling
-      const cycleStart = new Date(plan.cycle_start_date);
-      const today = new Date(date);
-      cycleStart.setHours(0, 0, 0, 0);
-      today.setHours(0, 0, 0, 0);
-      const dayInCycle = Math.floor((today.getTime() - cycleStart.getTime()) / 86400000) + 1;
+      const dayInCycle = diffCalendarDays(plan.cycle_start_date, date) + 1;
 
       if (dayInCycle > plan.cycle_days) {
         // Cycle ended — signal for replan; no tasks allocated until replanned
@@ -232,7 +246,7 @@ export function completeTask(id: string, notes?: string): Task | null {
   ).get(task.plan_id) as { total: number; completed: number };
   const optional_completion_rate = optionalStats.total > 0 ? optionalStats.completed / optionalStats.total : 0;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
   const dailyStats = db.prepare(
     "SELECT COUNT(*) as total, SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed FROM tasks WHERE goal_id = ? AND task_type = 'daily' AND due_date = ?"
   ).get(task.goal_id, today) as { total: number; completed: number };
@@ -284,7 +298,8 @@ export function getTaskHistory(goalId: string, limit = 20): Task[] {
 
 export function getSkipRateLast3Days(goalId: string): number {
   const db = getDb();
-  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const today = formatDateInTimeZone(new Date(), getSettings().timezone);
+  const threeDaysAgo = addDaysToDateString(today, -3);
   const result = db.prepare(`
     SELECT
       COUNT(*) as total,
