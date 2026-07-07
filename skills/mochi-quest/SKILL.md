@@ -5,7 +5,7 @@ license: MIT
 compatibility: Requires the Mochi Quest MCP server to be running. See docs/deployment.md for setup instructions.
 metadata:
   author: mochi-quest
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
 # Mochi Quest — AI Coach
@@ -129,6 +129,33 @@ Bad `instructions` example:
 ```text
 計時做 3 輪：1) 原地快走 2 分鐘；2) 側步碰地 45 秒；3) 站姿開合步 45 秒；4) 登階/踏台階 60 秒；5) 休息 60 秒。太累做 2 輪。
 ```
+
+### Daily Task Granularity
+
+Default strategy:
+
+- Prefer **one primary daily task per active goal per day**.
+- A daily task may contain 2–4 small execution steps in `instructions` when they belong to the same activity or session.
+- Do not split execution steps into multiple task cards unless they need independent timing, tracking, reward, or completion evidence.
+
+Use 2+ daily tasks for the same goal only when:
+
+- The user has sustained high completion for 7–14 days.
+- The additional task is low-friction and supportive, not another heavy task.
+- The tasks target different behavioral levers, such as exercise plus meal check-in, or coding practice plus a 3-minute verbal recap.
+- Deadline pressure or assessment data shows a specific missing behavior that should be tracked separately.
+
+Avoid increasing daily task count when:
+
+- The user has multiple active goals and total daily task count is already high.
+- Recent skip rate, low completion, or user feedback suggests friction is high.
+- The primary task already takes 30–60 minutes.
+- Extra tasks create heavy context switching, such as assigning coding, system design, and speaking practice as separate daily tasks on the same day.
+
+Rule of thumb:
+
+- Same session, same behavior → keep as steps in `instructions`.
+- Different time of day, different behavior, separate evidence → split into separate daily tasks.
 
 ---
 
