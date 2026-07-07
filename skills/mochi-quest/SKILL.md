@@ -159,7 +159,7 @@ When a goal has a deadline, plans must include a lightweight mechanism to check 
 ### Suggested threshold pattern
 
 - For quantitative goals, compare the current metric to the target curve using a rolling average when available.
-- For weight loss: use S400/scale 7-day average; single-day weight should not trigger panic.
+- For weight loss: use the user's configured scale or body-composition data source to calculate a 7-day average; single-day weight should not trigger panic.
   - Green: behind target by less than ~0.5 kg.
   - Yellow: behind by ~0.5–1.2 kg; tighten food-related tasks next cycle.
   - Red: behind by more than ~1.2 kg, or no reliable measurements; regenerate the plan.
@@ -296,9 +296,9 @@ pre-computed metrics — you decide the action; the server does not auto-replan.
 
 | Event | Key Payload Fields | Server Pre-filter | Suggested Action |
 |-------|-------------------|-------------------|-----------------|
-| `task_completed` | `optional_completion_rate`, `daily_completion_rate`, `task_type` | Only when `optional_completion_rate === 1.0` | All optionals done → ask user via Discord: "計劃難度如何？要不要加強？" → consider replan |
-| `cycle_ended` | `cycle_days`, `day_in_cycle` | Always | Replan: `mq_get_plan` → `mq_get_user_state` → `mq_generate_plan` → Discord 告知結果 |
-| `daily_check_ran` | `per_goal[].skip_rate_3d`, `per_goal[].cycle_day` | Only when any goal `skip_rate_3d > 0.5` | Discord 詢問原因：「最近任務還好嗎？是太難還是比較忙？」→ 根據回覆決定是否 replan |
+| `task_completed` | `optional_completion_rate`, `daily_completion_rate`, `task_type` | Only when `optional_completion_rate === 1.0` | All optionals done → ask the user through the configured chat/notification channel: "計劃難度如何？要不要加強？" → consider replan |
+| `cycle_ended` | `cycle_days`, `day_in_cycle` | Always | Replan: `mq_get_plan` → `mq_get_user_state` → `mq_generate_plan` → notify the user through the configured channel |
+| `daily_check_ran` | `per_goal[].skip_rate_3d`, `per_goal[].cycle_day` | Only when any goal `skip_rate_3d > 0.5` | Ask the user through the configured channel: 「最近任務還好嗎？是太難還是比較忙？」→ 根據回覆決定是否 replan |
 | `assessment_recorded` | `assessment_type`, `source` | Always | `mq_get_user_state` → review plan → 若有顯著變化則 replan |
 
 **Webhook registration**: If your agent framework runs an HTTP server, call
